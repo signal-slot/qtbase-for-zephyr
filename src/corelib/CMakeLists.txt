@@ -701,7 +701,17 @@ qt_internal_extend_target(Core CONDITION QT_FEATURE_journald
         PkgConfig::Libsystemd
 )
 
-qt_internal_extend_target(Core CONDITION UNIX
+# Qt's file engine vtable (QFSFileEngine + QFSFileEngineIterator) lives
+# half in qfsfileengine.cpp / qfsfileengine_iterator.cpp and half in the
+# Unix-specific .cpp.  The base class references the derived methods
+# unconditionally (vtable + helper functions), so excluding the *_unix
+# TUs leaves QFSFileEngine half-defined.  Keep them on Zephyr too and
+# rely on weak link-time stubs for the handful of libc symbols
+# (truncate, flock, gethostname, ...) the Zephyr application provides
+# in src/posix_stubs.c.  qthread_unix.cpp and qtimerinfo_unix.cpp pull
+# in real pthread / unix-poll plumbing that Zephyr's own dispatcher
+# replaces, so those stay UNIX-only.
+qt_internal_extend_target(Core CONDITION UNIX OR CMAKE_SYSTEM_NAME STREQUAL "Zephyr"
     SOURCES
         io/qfilesystemengine_unix.cpp
         io/qfilesystemiterator_unix.cpp
@@ -709,6 +719,10 @@ qt_internal_extend_target(Core CONDITION UNIX
         io/qlockfile_unix.cpp
         kernel/qcore_unix.cpp kernel/qcore_unix_p.h
         kernel/qpoll_p.h
+)
+
+qt_internal_extend_target(Core CONDITION UNIX
+    SOURCES
         kernel/qtimerinfo_unix.cpp kernel/qtimerinfo_unix_p.h
         thread/qthread_unix.cpp
 )
@@ -853,7 +867,7 @@ qt_internal_extend_target(Core CONDITION APPLE
         text/qlocale_mac.mm
 )
 
-qt_internal_extend_target(Core CONDITION UNIX AND NOT APPLE AND NOT WASM
+qt_internal_extend_target(Core CONDITION (UNIX AND NOT APPLE AND NOT WASM) OR CMAKE_SYSTEM_NAME STREQUAL "Zephyr"
     SOURCES
         text/qlocale_unix.cpp
 )
@@ -892,7 +906,7 @@ qt_internal_extend_target(Core CONDITION MACOS AND NOT QT_FEATURE_icu
         text/qcollator_macx.cpp
 )
 
-qt_internal_extend_target(Core CONDITION UNIX AND NOT MACOS AND NOT QT_FEATURE_icu
+qt_internal_extend_target(Core CONDITION (UNIX OR CMAKE_SYSTEM_NAME STREQUAL "Zephyr") AND NOT MACOS AND NOT QT_FEATURE_icu
     SOURCES
         text/qcollator_posix.cpp
 )
@@ -1232,7 +1246,7 @@ qt_internal_extend_target(Core CONDITION QT_FEATURE_sysv_sem
         ipc/qsystemsemaphore_systemv.cpp
 )
 
-qt_internal_extend_target(Core CONDITION VXWORKS
+qt_internal_extend_target(Core CONDITION VXWORKS OR CMAKE_SYSTEM_NAME STREQUAL "Zephyr"
     SOURCES
         io/qstandardpaths_unix.cpp
         io/qstorageinfo_stub.cpp
@@ -1419,6 +1433,22 @@ qt_internal_extend_target(Core CONDITION WASM
     SOURCES
         platform/wasm/qstdweb.cpp platform/wasm/qstdweb_p.h
         kernel/qeventdispatcher_wasm.cpp kernel/qeventdispatcher_wasm_p.h
+)
+
+qt_internal_extend_target(Core CONDITION
+    "CMAKE_SYSTEM_NAME STREQUAL Zephyr AND NOT QT_DEFER_ZEPHYR_RUNTIME"
+    SOURCES
+        kernel/qeventdispatcher_zephyr.cpp kernel/qeventdispatcher_zephyr_p.h
+)
+
+# Zephyr libc / POSIX stubs.  These weak definitions land in
+# libQt6Core.a so every Qt-on-Zephyr application links without
+# shipping its own posix_stubs.c -- they cover what Zephyr's
+# bare-metal newlib does not (identity / fs accessors) plus the
+# mmap/sysconf surface qtdeclarative's WTF::OSAllocator needs.
+qt_internal_extend_target(Core CONDITION CMAKE_SYSTEM_NAME STREQUAL "Zephyr"
+    SOURCES
+        global/qzephyr_libc_stubs.cpp
 )
 
 qt_internal_extend_target(Core CONDITION QT_FEATURE_ctf

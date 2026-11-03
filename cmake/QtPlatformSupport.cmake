@@ -15,6 +15,11 @@ qt_set01(ANDROID CMAKE_SYSTEM_NAME STREQUAL "Android")  # FIXME: How to identify
 qt_set01(INTEGRITY CMAKE_SYSTEM_NAME STREQUAL "Integrity") # FIXME: How to identify this?
 qt_set01(VXWORKS CMAKE_SYSTEM_NAME STREQUAL "VxWorks") # FIXME: How to identify this?
 qt_set01(QNX CMAKE_SYSTEM_NAME STREQUAL "QNX") # FIXME: How to identify this?
+# Zephyr: triggers the qzephyr platform plugin subdirectory and (when
+# QT_DEFER_ZEPHYR_RUNTIME is not set) the Zephyr corelib event dispatcher.
+# Setting -DZEPHYR_BASE alone is enough; CMAKE_SYSTEM_NAME=Zephyr is the
+# cross-build path.
+qt_set01(ZEPHYR CMAKE_SYSTEM_NAME STREQUAL "Zephyr" OR DEFINED ZEPHYR_BASE)
 qt_set01(OPENBSD CMAKE_SYSTEM_NAME STREQUAL "OpenBSD") # FIXME: How to identify this?
 qt_set01(FREEBSD CMAKE_SYSTEM_NAME STREQUAL "FreeBSD") # FIXME: How to identify this?
 qt_set01(NETBSD CMAKE_SYSTEM_NAME STREQUAL "NetBSD") # FIXME: How to identify this?
