@@ -212,7 +212,7 @@ qt_internal_extend_target(Network CONDITION UNIX AND NOT QT_FEATURE_linux_netlin
 
 qt_internal_extend_target(Network CONDITION CMAKE_SYSTEM_NAME STREQUAL "Zephyr"
     SOURCES
-        kernel/qnetworkinterface_zephyr.cpp
+        kernel/qnetworkinterface_zephyr.cpp kernel/qnetworkinterface_zephyr_p.h
 )
 
 qt_internal_extend_target(Network CONDITION WIN32
