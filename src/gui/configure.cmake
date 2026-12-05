@@ -1035,7 +1035,7 @@ qt_feature_config("lgmon" QMAKE_PRIVATE_CONFIG)
 qt_feature("linuxfb" PRIVATE
     SECTION "Platform plugins"
     LABEL "LinuxFB"
-    CONDITION TEST_linuxfb AND QT_FEATURE_regularexpression
+    CONDITION TEST_linuxfb AND QT_FEATURE_regularexpression AND NOT ZEPHYR
 )
 qt_feature("vsp2" PRIVATE
     LABEL "VSP2"
