@@ -100,6 +100,10 @@
 #  define Q_OS_HPUX
 #elif defined(__EMSCRIPTEN__)
 #  define Q_OS_WASM
+#elif defined(__ZEPHYR__)
+// Before __linux__: Zephyr's native_sim is built with the host's compiler,
+// which defines __linux__ as well.
+#  define Q_OS_ZEPHYR
 #elif defined(__linux__) || defined(__linux)
 #  define Q_OS_LINUX
 #elif defined(__FreeBSD__) || defined(__DragonFly__) || defined(__FreeBSD_kernel__)
@@ -131,8 +135,6 @@
 #  define Q_OS_VXWORKS
 #elif defined(__HAIKU__)
 #  define Q_OS_HAIKU
-#elif defined(__ZEPHYR__)
-#  define Q_OS_ZEPHYR
 #elif defined(__MAKEDEPEND__)
 #else
 #  error "Qt has not been ported to this OS - see http://www.qt-project.org/"
