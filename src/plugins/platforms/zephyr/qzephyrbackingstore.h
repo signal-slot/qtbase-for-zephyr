@@ -6,9 +6,6 @@
 
 #include <qpa/qplatformbackingstore.h>
 #include <QtGui/qimage.h>
-#ifdef QZEPHYR_WITH_SDL
-#include "qzephyr_sdlbridge.h"
-#endif
 
 QT_BEGIN_NAMESPACE
 

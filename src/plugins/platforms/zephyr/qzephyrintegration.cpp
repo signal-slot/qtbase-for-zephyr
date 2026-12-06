@@ -19,24 +19,6 @@
 // font directories, so the bare FreeType database is the right choice --
 // apps load .ttf files via QFontDatabase::addApplicationFont.
 #include <QtGui/private/qfreetypefontdatabase_p.h>
-#ifdef QZEPHYR_WITH_SDL
-// Host x11-sim build: the system has /usr/share/fonts populated and
-// fontconfig running, so use the fontconfig-aware font DB to avoid
-// rendering everything as tofu.
-#include <QtGui/private/qfontconfigdatabase_p.h>
-#endif
-#ifdef QZEPHYR_WITH_SDL
-#include <QtCore/qpointer.h>
-#include <QtCore/qtimer.h>
-// Host x11sim only -- need a real OS event dispatcher when the Zephyr-
-// runtime hook isn't linked.  This header is part of the Qt private API
-// but always shipped in the qtbase install, so it's safe to use here.
-#include <QtGui/private/qgenericunixeventdispatcher_p.h>
-
-// Minimal SDL event pump hooked into Qt timers
-extern void qzephyr_sdl_init(int w, int h, bool rgb888);
-extern void qzephyr_sdl_pollevents();
-#endif
 
 QT_BEGIN_NAMESPACE
 
@@ -83,26 +65,7 @@ void QZephyrIntegration::initialize()
     }
 #endif
 
-#ifdef QZEPHYR_WITH_SDL
-    m_fontDb = new QFontconfigDatabase();
-#else
     m_fontDb = new QFreeTypeFontDatabase();
-#endif
-
-#ifdef QZEPHYR_WITH_SDL
-    const bool rgb888 = (m_primaryScreen->format() == QImage::Format_RGB888);
-    qzephyr_sdl_init(m_primaryScreen->geometry().width(), m_primaryScreen->geometry().height(), rgb888);
-
-    // Poll SDL events regularly to generate Qt events
-    static QPointer<QObject> sdlPump;
-    if (!sdlPump) {
-        QObject *pump = new QObject;
-        QTimer *t = new QTimer(pump);
-        QObject::connect(t, &QTimer::timeout, pump, [](){ qzephyr_sdl_pollevents(); });
-        t->start(10);
-        sdlPump = pump;
-    }
-#endif
 }
 
 bool QZephyrIntegration::hasCapability(QPlatformIntegration::Capability cap) const
@@ -161,15 +124,8 @@ QAbstractEventDispatcher *QZephyrIntegration::createEventDispatcher() const
     // QThreadPrivate::createEventDispatcher).
     if (qzephyr_make_event_dispatcher)
         return qzephyr_make_event_dispatcher();
-#ifdef QZEPHYR_WITH_SDL
-    // Host x11-sim path: there is no Zephyr runtime so the weak hook is
-    // absent.  Fall back to Qt's generic Unix dispatcher, the same one
-    // every other UNIX QPA (eglfs, linuxfb, xcb) uses.
-    return createUnixEventDispatcher();
-#else
     qDebug("QZephyrIntegration: no qzephyr_make_event_dispatcher hook -- QGuiApplication will fault");
     return nullptr;
-#endif
 }
 
 #ifdef QZEPHYR_WITH_EGL
