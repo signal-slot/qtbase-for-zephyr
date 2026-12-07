@@ -11,7 +11,7 @@ QT_BEGIN_NAMESPACE
 // the panel resolution and Qt-side QImage format matching the driver's
 // reported display_pixel_format.  Stage 1 cannot include
 // <zephyr/drivers/display.h>, so this is a weak extern.  If no strong
-// impl is linked (host SDL2 sim, or app forgot to register), env-var
+// impl is linked (or app forgot to register), env-var
 // defaults below kick in.
 extern "C" __attribute__((weak))
 bool qzephyr_display_query_caps(int *w, int *h, int *qimage_format);
@@ -25,7 +25,7 @@ QZephyrScreen::QZephyrScreen()
         m_format = static_cast<QImage::Format>(fmt_int);
         fromDriver = true;
     } else {
-        // Host SDL simulator or unhooked build: env-var defaults.
+        // Unhooked build: env-var defaults.
         w = qEnvironmentVariableIntValue("QT_ZEPHYR_WIDTH") ? qgetenv("QT_ZEPHYR_WIDTH").toInt() : 800;
         h = qEnvironmentVariableIntValue("QT_ZEPHYR_HEIGHT") ? qgetenv("QT_ZEPHYR_HEIGHT").toInt() : 480;
 
