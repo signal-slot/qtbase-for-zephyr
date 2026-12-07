@@ -25,7 +25,7 @@ To build Qt with Zephyr support:
    ```bash
    cmake -GNinja \
      -DCMAKE_SYSTEM_NAME=Zephyr \
-     -DQT_QMAKE_TARGET_MKSPEC=zephyr-arm-gnueabi-g++ \
+     -DQT_QMAKE_TARGET_MKSPEC=zephyr-arm-cm7-g++ \
      -DQT_HOST_PATH=/path/to/host/qt \
      -DCMAKE_INSTALL_PREFIX=/path/to/install \
      ..

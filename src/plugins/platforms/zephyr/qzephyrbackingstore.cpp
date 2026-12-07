@@ -43,7 +43,7 @@ void QZephyrBackingStore::resize(const QSize &size, const QRegion &staticContent
 
 // Weak hook supplied by the Stage 2 Zephyr application -- see
 // examples/zephyr-rt1170-gui/src/qzephyr_display_zephyr.cpp.  When the
-// app provides a strong definition the non-SDL branch of flush() routes
+// app provides a strong definition the flush() routes
 // per-rect writes through Zephyr's <zephyr/drivers/display.h>
 // display_write() API.  Stage 1 cannot include <zephyr/...> so the call
 // site stays a weak extern; if no strong impl is linked the pointer is
@@ -60,11 +60,6 @@ void QZephyrBackingStore::flush(QWindow *window, const QRegion &region, const QP
     if (m_image.isNull())
         return;
 
-#ifdef QZEPHYR_WITH_SDL
-    // SDL-backed native_sim_64 path: upload the entire buffer for simplicity
-    extern void qzephyr_sdl_present(const QImage &img, const QRegion &region);
-    qzephyr_sdl_present(m_image, region.isEmpty() ? QRegion(QRect(QPoint(0, 0), m_image.size())) : region);
-#else
     Q_UNUSED(window);
     Q_UNUSED(region);
     if (qzephyr_display_write) {
@@ -83,7 +78,6 @@ void QZephyrBackingStore::flush(QWindow *window, const QRegion &region, const QP
         qDebug() << "QZephyrBackingStore::flush (no qzephyr_display_write hook) region:"
                  << region.boundingRect();
     }
-#endif
 }
 
 QT_END_NAMESPACE
