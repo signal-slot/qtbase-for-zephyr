@@ -40,6 +40,9 @@
 #include <signal.h>
 #include <time.h>
 #include <dirent.h>  // DIR / opendir / closedir / readdir (needed by common/posix/qplatformdefs.h)
+// QThread / QWaitCondition with FEATURE_thread=ON: Zephyr's POSIX threads,
+// declared by the Stage 1 stand-in (stage1-shim/pthread.h).
+#include <pthread.h>
 
 // Some constants that Qt expects from a fuller POSIX environment.
 #ifndef PATH_MAX
