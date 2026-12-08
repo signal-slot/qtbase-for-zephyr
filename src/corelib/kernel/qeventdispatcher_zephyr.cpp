@@ -40,17 +40,22 @@ using namespace std::chrono;
 // while wiring the main thread, and without a real definition the
 // linker just leaves the symbol unresolved.  Provide the Zephyr-flavoured
 // versions here so QCoreApplication boots cleanly.
+//
+// With FEATURE_thread, QThread::sleep() is in qthread_zephyr.cpp; only the
+// dispatcher comes from here, one QEventDispatcherZephyr per thread.
 QAbstractEventDispatcher *QThreadPrivate::createEventDispatcher(QThreadData *)
 {
     return new QEventDispatcherZephyr;
 }
 
+#if !QT_CONFIG(thread)
 void QThread::sleep(std::chrono::nanoseconds ns)
 {
     const auto ms = duration_cast<milliseconds>(ns).count();
     if (ms > 0)
         k_msleep(static_cast<int32_t>(qMin<qint64>(ms, std::numeric_limits<int32_t>::max())));
 }
+#endif
 
 // k_timer carries a single user_data void*; we stash the ZephyrTimerInfo
 // pointer there so the expiry callback (runs in ISR context) can flag the
@@ -153,7 +158,9 @@ bool QEventDispatcherZephyr::processEvents(QEventLoop::ProcessEventsFlags flags)
     // Drain QPA window-system events first (mouse / key / expose); they
     // arrive from the input thread and need to be delivered to QWindow
     // handlers before we process the corresponding posted Qt events.
-    if (qzephyr_drain_qpa_events)
+    // Only the GUI thread delivers them; a QThread's dispatcher must not.
+    const bool drainQpa = qzephyr_drain_qpa_events && QThread::isMainThread();
+    if (drainQpa)
         qzephyr_drain_qpa_events();
     QCoreApplicationPrivate::sendPostedEvents(nullptr, 0, thisThreadData);
 
@@ -204,7 +211,7 @@ bool QEventDispatcherZephyr::processEvents(QEventLoop::ProcessEventsFlags flags)
 
         emit awake();
 
-        if (qzephyr_drain_qpa_events)
+        if (drainQpa)
             qzephyr_drain_qpa_events();
         QCoreApplicationPrivate::sendPostedEvents(nullptr, 0, thisThreadData);
         nevents += d->dispatchTimers();
