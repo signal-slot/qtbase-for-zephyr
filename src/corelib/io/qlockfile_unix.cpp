@@ -209,9 +209,15 @@ static QByteArrayView baseName(const QByteArray &fileName)
     return QByteArrayView(fileName).sliced(sep + 1);
 }
 
+// Zephyr's C libraries define AT_FDCWD, but Zephyr has no openat() or
+// unlinkat(), and its open() does not open directories.
+#if defined(AT_FDCWD) && !defined(Q_OS_ZEPHYR)
+#  define QT_LOCKFILE_AT_FILE_FUNCTIONS
+#endif
+
 static bool releaseLockFile(int fileHandle, int dirfd, const QByteArray &fullFileName)
 {
-#ifdef AT_FDCWD
+#ifdef QT_LOCKFILE_AT_FILE_FUNCTIONS
     if (dirfd < 0)
         dirfd = AT_FDCWD;
 #else
@@ -260,7 +266,7 @@ QLockFile::LockError QLockFilePrivate::tryLock_sys(const QLockFilePrivate::LockF
     const QByteArray lockFileName = QFile::encodeName(fileName);
     QUniqueFileDescriptorHandle dirfd, fd;
 
-#ifdef AT_FDCWD
+#ifdef QT_LOCKFILE_AT_FILE_FUNCTIONS
     QByteArrayView base = baseName(lockFileName);
     {
         // attempt to open the directory where the file name will be
@@ -310,7 +316,7 @@ QLockFile::LockError QLockFilePrivate::tryLock_sys(const QLockFilePrivate::LockF
 
     // Confirm the lock file is our file.
     struct stat fromFs = {}, fromFd = {};
-#if defined(AT_FDCWD) && QT_CONFIG(fstatat)
+#if defined(QT_LOCKFILE_AT_FILE_FUNCTIONS) && QT_CONFIG(fstatat)
     if (dirfd.get() >= 0 && ::fstatat(dirfd.get(), base.begin(), &fromFs, 0) < 0) {
         // probably ENOENT, meaning the file has disappeared
         return QLockFile::LockFailedError;

@@ -1415,8 +1415,11 @@ bool QFileSystemEngine::createLink(const QFileSystemEntry &source, const QFileSy
     return false;
 }
 
-#if defined(QT_BOOTSTRAPPED) || !defined(AT_FDCWD) || defined(Q_OS_ANDROID) || !QT_CONFIG(datestring) || defined(Q_OS_VXWORKS)
-// bootstrapped tools don't need this, and we don't want QStorageInfo
+#if defined(QT_BOOTSTRAPPED) || !defined(AT_FDCWD) || defined(Q_OS_ANDROID) || !QT_CONFIG(datestring) || defined(Q_OS_VXWORKS) \
+    || defined(Q_OS_ZEPHYR)
+// bootstrapped tools don't need this, and we don't want QStorageInfo.
+// Zephyr has no user, no home directory and no trash, and no at-file
+// functions (see supportsRmdirRecursively() below).
 //static
 bool QFileSystemEngine::supportsMoveFileToTrash()
 {
@@ -1883,17 +1886,19 @@ bool QFileSystemEngine::moveFileToTrash(const QFileSystemEntry &source,
     newLocation = QFileSystemEntry(op.trashPath + "/files/"_L1 + uniqueTrashedName);
     return true;
 }
-#endif // !Q_OS_DARWIN && (!QT_BOOTSTRAPPED && AT_FDCWD && !Q_OS_ANDROID && QT_CONFIG(datestring))
+#endif // !Q_OS_DARWIN && (!QT_BOOTSTRAPPED && AT_FDCWD && !Q_OS_ANDROID && QT_CONFIG(datestring) && !Q_OS_ZEPHYR)
 
 //static
-#if !defined(AT_FDCWD) || defined(Q_OS_QNX) || defined(Q_OS_VXWORKS)
+#if !defined(AT_FDCWD) || defined(Q_OS_QNX) || defined(Q_OS_VXWORKS) || defined(Q_OS_ZEPHYR)
 // The implementation below requires the POSIX at-file functions. Without them,
 // it's no better than the full path name solution in
 // QDir::removeRecursively().
 //
 // The code below causes some unrelated files to disappear on QNX (we run our
 // unit tests as root). On VxWorks, something doesn't go right and we fail to
-// delete everything.
+// delete everything. Zephyr's C libraries define AT_FDCWD, but Zephyr has
+// neither the at-file functions nor fdopendir(), and its open() does not
+// open directories.
 bool QFileSystemEngine::supportsRmdirRecursively() noexcept
 {
     return false;
