@@ -29,6 +29,9 @@
 #include <signal.h>
 #include <time.h>
 #include <dirent.h>
+// QtNetwork's socket engine calls ioctl(FIONREAD) and expects this header
+// to declare it, as linux-g++'s does.
+#include <sys/ioctl.h>
 
 #include "../common/posix/qplatformdefs.h"
 
