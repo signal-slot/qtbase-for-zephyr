@@ -79,8 +79,9 @@ QEventDispatcherZephyrPrivate::QEventDispatcherZephyrPrivate()
     // cannot be called from an ISR with this option.
     wakeFd = zvfs_eventfd(0, ZVFS_EFD_NONBLOCK);
     if (wakeFd < 0)
-        qWarning("QEventDispatcherZephyr: zvfs_eventfd() failed (errno %d); "
-                 "check CONFIG_ZVFS_EVENTFD_MAX.  Waits are polled every 5 ms.", errno);
+        qWarning("QEventDispatcherZephyr: zvfs_eventfd() failed (errno %d); raise "
+                 "CONFIG_ZVFS_EVENTFD_ADD_SIZE_QT_EVENT_DISPATCHER (one per thread with an "
+                 "event dispatcher).  Waits are polled every 5 ms.", errno);
 #endif
 }
 
