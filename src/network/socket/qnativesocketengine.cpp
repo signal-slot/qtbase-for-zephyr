@@ -467,7 +467,11 @@ bool QNativeSocketEngine::initialize(QAbstractSocket::SocketType socketType, QAb
     }
 
 
-#ifndef Q_OS_WASM
+#if defined(Q_OS_ZEPHYR)
+    // Zephyr's TCP ignores the urgent pointer: urgent bytes stay in the
+    // stream, which is what SO_OOBINLINE asks for. Its setsockopt() does not
+    // know the option and fails, so do not ask and warn for every socket.
+#elif !defined(Q_OS_WASM)
     // Make sure we receive out-of-band data
     if (socketType == QAbstractSocket::TcpSocket
         && !setOption(ReceiveOutOfBandData, 1)) {
