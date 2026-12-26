@@ -8,11 +8,15 @@
 #include "qdeadlinetimer.h"
 #include "qdatetime.h"
 #include "qdebug.h"
-#include "qlocking_p.h"
-#include "qwaitcondition_p.h"
 
 #include <chrono>
-#if !QT_CONFIG(thread)
+#if QT_CONFIG(thread)
+// Only the implementation with threads waits. qwaitcondition_p.h needs
+// std::mutex, which a C++ library built without threads does not have
+// (the Zephyr SDK's for Cortex-M); the stubs below need none of this.
+#include "qlocking_p.h"
+#include "qwaitcondition_p.h"
+#else
 #include <limits>
 #endif
 

@@ -268,14 +268,17 @@ qt_internal_add_module(Core
         text/qvsnprintf.cpp
         thread/qatomic.h
         thread/qatomic_cxx11.h
-        # qatomicwait.cpp / qsemaphore.cpp depend on std::mutex /
-        # std::condition_variable from libstdc++.  On bare-metal toolchains
-        # (e.g. Zephyr SDK arm-zephyr-eabi gcc 14) the shipped libstdc++ is
-        # built single-threaded (_GLIBCXX_HAS_GTHREADS undefined), so those
-        # types are not exposed nor are their runtime bodies in the
-        # archive.  They are also genuine threading primitives, so move
-        # them into the QT_FEATURE_thread block below.  Headers stay
-        # unconditional so other consumers can keep including them.
+        # qatomicwait.cpp depends on std::mutex / std::condition_variable
+        # from libstdc++.  On bare-metal toolchains (e.g. Zephyr SDK
+        # arm-zephyr-eabi gcc 14) the shipped libstdc++ is built
+        # single-threaded (_GLIBCXX_HAS_GTHREADS undefined), so those types
+        # are not exposed nor are their runtime bodies in the archive.  It
+        # is a genuine threading primitive, so it is in the
+        # QT_FEATURE_thread block below.  Headers stay unconditional so
+        # other consumers can keep including them.  qsemaphore.cpp stays
+        # here, as upstream has it: without threads it holds the stubs of
+        # QSemaphore (acquire and release never block), which programs and
+        # tests built for one thread still call.
         thread/qatomicwait_p.h
         thread/qbasicatomic.h
         thread/qgenericatomic.h
@@ -287,7 +290,7 @@ qt_internal_add_module(Core
         thread/qthread.cpp thread/qthread.h thread/qthread_p.h
         thread/qthreadstorage.h
         thread/qthreadpool.cpp thread/qthreadpool_p.h thread/qthreadpool.h
-        thread/qsemaphore.h
+        thread/qsemaphore.cpp thread/qsemaphore.h
         thread/qtsan_impl.h
         thread/qwaitcondition.h thread/qwaitcondition_p.h
         thread/qyieldcpu.h
@@ -878,7 +881,6 @@ qt_internal_extend_target(Core CONDITION QT_FEATURE_thread
         thread/qlatch.cpp thread/qlatch_p.h
         thread/qmutex.cpp thread/qmutex_p.h
         thread/qreadwritelock.cpp thread/qreadwritelock_p.h
-        thread/qsemaphore.cpp
         thread/qthreadstorage.cpp thread/qthreadstorage_p.h
 )
 
