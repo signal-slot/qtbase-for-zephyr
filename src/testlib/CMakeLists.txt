@@ -164,6 +164,12 @@ qt_internal_extend_target(Test CONDITION UNIX
         qtestcrashhandler_unix.cpp
 )
 
+# Zephyr: CMake's UNIX is false there, while Q_OS_UNIX is defined.
+qt_internal_extend_target(Test CONDITION ZEPHYR
+    SOURCES
+        qtestcrashhandler_zephyr.cpp
+)
+
 qt_internal_extend_target(Test CONDITION WIN32
     SOURCES
         qtestcrashhandler_win.cpp
