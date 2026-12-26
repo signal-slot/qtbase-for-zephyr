@@ -14,6 +14,9 @@
 #include "QtCore/qcache.h"
 #include "QtCore/qglobalstatic.h"
 #include "QtCore/qmutex.h"
+#if defined(Q_OS_ZEPHYR)
+#include "QtCore/qset.h"
+#endif
 
 #include "private/qcore_unix_p.h" // qt_safe_open
 #include "private/qabstractfileengine_p.h"
@@ -51,6 +54,38 @@
 #endif
 
 QT_BEGIN_NAMESPACE
+
+#if defined(Q_OS_ZEPHYR)
+// Zephyr runs a single process, and getpid() always returns the same
+// number. So the PID in a lock file is always our own: the file was
+// either created by this process since the system started, or is left
+// over from before a reset. Only this process can tell the two apart,
+// by remembering the lock files it holds.
+Q_CONSTINIT static QBasicMutex heldLockFilesMutex;
+
+static QSet<QString> &heldLockFiles()
+{
+    static QSet<QString> files;
+    return files;
+}
+
+static void setLockFileHeld(const QString &fileName, bool held)
+{
+    const QString path = QFileInfo(fileName).absoluteFilePath();
+    QMutexLocker locker(&heldLockFilesMutex);
+    if (held)
+        heldLockFiles().insert(path);
+    else
+        heldLockFiles().remove(path);
+}
+
+static bool isLockFileHeld(const QString &fileName)
+{
+    const QString path = QFileInfo(fileName).absoluteFilePath();
+    QMutexLocker locker(&heldLockFilesMutex);
+    return heldLockFiles().contains(path);
+}
+#endif
 
 // ### merge into qt_safe_write?
 static qint64 qt_write_loop(int fd, const char *data, qint64 len)
@@ -162,6 +197,9 @@ QLockFile::LockError QLockFilePrivate::tryLock_sys()
 
     // We hold the lock, continue.
     fileHandle = fd;
+#if defined(Q_OS_ZEPHYR)
+    setLockFileHeld(fileName, true);
+#endif
 
     // Sync to disk if possible. Ignore errors (e.g. not supported).
 #if defined(_POSIX_SYNCHRONIZED_IO) && _POSIX_SYNCHRONIZED_IO > 0
@@ -184,8 +222,14 @@ bool QLockFilePrivate::removeStaleLock()
     return success;
 }
 
-bool QLockFilePrivate::isProcessRunning(qint64 pid, const QString &appname)
+bool QLockFilePrivate::isProcessRunning(qint64 pid, const QString &appname) const
 {
+#if defined(Q_OS_ZEPHYR)
+    // See heldLockFiles(). Zephyr has kill() only as a stub that fails
+    // with ENOSYS, and only in its POSIX signals option.
+    Q_UNUSED(appname);
+    return pid == qint64(::getpid()) && isLockFileHeld(fileName);
+#else
     if (::kill(pid_t(pid), 0) == -1 && errno == ESRCH)
         return false; // PID doesn't exist anymore
 
@@ -199,6 +243,7 @@ bool QLockFilePrivate::isProcessRunning(qint64 pid, const QString &appname)
     }
 
     return true;
+#endif // Q_OS_ZEPHYR
 }
 
 QString QLockFilePrivate::processNameByPid(qint64 pid)
@@ -299,6 +344,9 @@ void QLockFile::unlock()
     }
 
     close(d->fileHandle);
+#if defined(Q_OS_ZEPHYR)
+    setLockFileHeld(d->fileName, false);
+#endif
     d->fileHandle = -1;
     d->lockError = QLockFile::NoError;
     d->isLocked = false;
