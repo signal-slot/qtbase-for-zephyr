@@ -103,7 +103,7 @@ bool QLockFilePrivate::removeStaleLock()
     return deleteFile(fileName);
 }
 
-bool QLockFilePrivate::isProcessRunning(qint64 pid, const QString &appname)
+bool QLockFilePrivate::isProcessRunning(qint64 pid, const QString &appname) const
 {
     HANDLE procHandle = ::OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, pid);
     if (!procHandle)
