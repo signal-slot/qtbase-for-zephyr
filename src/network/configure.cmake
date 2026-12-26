@@ -354,7 +354,10 @@ qt_feature("localserver" PUBLIC
     SECTION "Networking"
     LABEL "QLocalServer"
     PURPOSE "Provides a local socket based server."
-    CONDITION QT_FEATURE_temporaryfile AND NOT VXWORKS
+    # Zephyr: its AF_UNIX sockets come from socketpair() only (no bind() or
+    # connect() to a name), and qlocalsocket_unix.cpp is built for UNIX,
+    # which CMake does not set for Zephyr.
+    CONDITION QT_FEATURE_temporaryfile AND NOT VXWORKS AND NOT ZEPHYR
 )
 qt_feature_definition("localserver" "QT_NO_LOCALSERVER" NEGATE VALUE "1")
 qt_feature("dnslookup" PUBLIC
