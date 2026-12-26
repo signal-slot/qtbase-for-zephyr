@@ -52,7 +52,7 @@ public:
 
     // used in dbusmenu
     Q_CORE_EXPORT static QString processNameByPid(qint64 pid);
-    static bool isProcessRunning(qint64 pid, const QString &appname);
+    bool isProcessRunning(qint64 pid, const QString &appname) const;
 
     QString fileName;
 
