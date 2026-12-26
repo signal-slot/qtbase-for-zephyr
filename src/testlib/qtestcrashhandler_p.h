@@ -20,7 +20,7 @@
 
 #include <QtCore/private/qtools_p.h>
 
-#ifdef Q_OS_UNIX
+#if defined(Q_OS_UNIX) && !defined(Q_OS_ZEPHYR)
 #include <sys/mman.h>   // for MAP_FAILED
 #endif
 
@@ -54,7 +54,7 @@ namespace CrashHandler {
         WindowsFaultHandler();
     };
     using FatalSignalHandler = WindowsFaultHandler;
-#elif defined(Q_OS_UNIX) && !defined(Q_OS_WASM)
+#elif defined(Q_OS_UNIX) && !defined(Q_OS_WASM) && !defined(Q_OS_ZEPHYR)
     class Q_TESTLIB_EXPORT FatalSignalHandler
     {
     public:
@@ -68,7 +68,7 @@ namespace CrashHandler {
         void freeAlternateStack();
         void *alternateStackBase = MAP_FAILED;
     };
-#else // Q_OS_WASM or weird systems
+#else // Q_OS_WASM, Q_OS_ZEPHYR (no signals for faults) or weird systems
 class Q_TESTLIB_EXPORT FatalSignalHandler {};
 inline void blockUnixSignals() {}
 #endif // Q_OS_* choice
