@@ -212,9 +212,12 @@ qt_internal_extend_target(Network CONDITION UNIX AND NOT QT_FEATURE_linux_netlin
         kernel/qnetworkinterface_unix.cpp
 )
 
+# qnetworkproxy_generic.cpp: the system proxy from the environment
+# (http_proxy, no_proxy, ...), as on other Unix systems without libproxy.
 qt_internal_extend_target(Network CONDITION CMAKE_SYSTEM_NAME STREQUAL "Zephyr"
     SOURCES
         kernel/qnetworkinterface_zephyr.cpp kernel/qnetworkinterface_zephyr_p.h
+        kernel/qnetworkproxy_generic.cpp
 )
 
 qt_internal_extend_target(Network CONDITION WIN32
