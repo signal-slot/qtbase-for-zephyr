@@ -132,6 +132,9 @@ static QSet<QByteArray> keywords()
 #ifdef Q_OS_HARMONY
             << "harmonyos"
 #endif
+#ifdef Q_OS_ZEPHYR
+            << "zephyr"
+#endif
 
 #if QT_POINTER_SIZE == 8
             << "64bit"
