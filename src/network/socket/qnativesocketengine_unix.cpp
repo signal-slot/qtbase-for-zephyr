@@ -1399,6 +1399,23 @@ qint64 QNativeSocketEnginePrivate::nativeWrite(const char *data, qint64 len)
         case EAGAIN:
             writtenBytes = 0;
             break;
+#ifdef Q_OS_ZEPHYR
+        case ENOBUFS:
+            // Zephyr's TCP copies the data into buffers of a fixed pool. When
+            // none is free within CONFIG_NET_TCP_PKT_ALLOC_TIMEOUT (100 ms by
+            // default; it waits even for a non-blocking socket), send() fails
+            // with ENOBUFS (net_tcp_queue()). Buffers come back as the peer
+            // acknowledges data, and Zephyr's blocking send() waits and tries
+            // again itself (send_check_and_wait()). So for TCP it means a full
+            // send buffer, not a broken connection. poll() reports POLLOUT by
+            // the send window only, so Qt tries again on the next pass of the
+            // event loop; since the failed call has already waited for
+            // buffers, this does not spin. On QEMU the next call wrote data
+            // in every case measured.
+            if (socketType == QAbstractSocket::TcpSocket)
+                writtenBytes = 0;
+            break;
+#endif
         case EMSGSIZE:
             setError(QAbstractSocket::DatagramTooLargeError, DatagramTooLargeErrorString);
             break;
