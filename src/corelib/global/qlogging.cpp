@@ -23,6 +23,7 @@
 #include "qtcore_tracepoints_p.h"
 #include "qthread.h"
 #include "qvarlengtharray.h"
+#include "private/qmonotonicclock_p.h"
 
 #ifdef Q_CC_MSVC
 #include <intrin.h>
@@ -1171,7 +1172,7 @@ struct QMessagePattern
     std::unique_ptr<std::unique_ptr<const char[]>[]> literals;
     std::unique_ptr<const char *[]> tokens;
     QList<QString> timeArgs; // timeFormats in sequence of %{time
-    std::chrono::steady_clock::time_point appStartTime = std::chrono::steady_clock::now();
+    std::chrono::steady_clock::time_point appStartTime = QtPrivate::monotonicNow();
     struct BacktraceParams
     {
         QString backtraceSeparator;
@@ -1755,11 +1756,11 @@ static QString formatLogMessage(QtMsgType type, const QMessageLogContext &contex
             QString timeFormat = pattern->timeArgs.at(timeArgsIdx);
             timeArgsIdx++;
             if (timeFormat == "process"_L1) {
-                message += formatElapsedTime(steady_clock::now() - pattern->appStartTime);
+                message += formatElapsedTime(QtPrivate::monotonicNow() - pattern->appStartTime);
             } else if (timeFormat == "boot"_L1) {
                 // just print the milliseconds since the elapsed timer reference
                 // like the Linux kernel does
-                message += formatElapsedTime(steady_clock::now().time_since_epoch());
+                message += formatElapsedTime(QtPrivate::monotonicNow().time_since_epoch());
 #if QT_CONFIG(datestring)
             } else if (timeFormat.isEmpty()) {
                 message.append(QDateTime::currentDateTime().toString(Qt::ISODate));
