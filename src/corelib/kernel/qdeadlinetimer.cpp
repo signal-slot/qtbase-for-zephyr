@@ -3,6 +3,7 @@
 // Qt-Security score:significant reason:default
 
 #include "qdeadlinetimer.h"
+#include "private/qmonotonicclock_p.h"
 #include "private/qnumeric_p.h"
 
 QT_BEGIN_NAMESPACE
@@ -583,7 +584,7 @@ QDeadlineTimer QDeadlineTimer::current(Qt::TimerType timerType) noexcept
 {
     // ensure we get nanoseconds; this will work so long as steady_clock's
     // time_point isn't of finer resolution (picoseconds)
-    std::chrono::nanoseconds ns = std::chrono::steady_clock::now().time_since_epoch();
+    std::chrono::nanoseconds ns = QtPrivate::monotonicNow().time_since_epoch();
 
     QDeadlineTimer result;
     result.t1 = ns.count();
