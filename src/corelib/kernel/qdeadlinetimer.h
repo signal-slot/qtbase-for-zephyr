@@ -17,6 +17,10 @@
 
 #include <chrono>
 
+#ifdef Q_OS_ZEPHYR
+#include <QtCore/qnumeric.h>
+#endif
+
 QT_BEGIN_NAMESPACE
 
 class Q_CORE_EXPORT QDeadlineTimer
@@ -151,8 +155,21 @@ std::chrono::time_point<Clock, Duration> QDeadlineTimer::deadline() const
 {
     using namespace std::chrono;
     if constexpr (std::is_same_v<Clock, steady_clock>) {
+#ifdef Q_OS_ZEPHYR
+        // Qt's clock on Zephyr is the kernel's. On a board steady_clock is
+        // that clock too; on native_sim it is the host's, a second clock.
+        // So convert through the remaining time, as for any other clock.
+        if (isForever())
+            return time_point<Clock, Duration>::max();
+        const qint64 now = duration_cast<nanoseconds>(Clock::now().time_since_epoch()).count();
+        qint64 val;
+        if (qAddOverflow(rawRemainingTimeNSecs(), now, &val))
+            val = std::numeric_limits<qint64>::max() - 1;  // far, but not Forever
+        return time_point_cast<Duration>(time_point<Clock, nanoseconds>(nanoseconds(val)));
+#else
         auto val = duration_cast<Duration>(nanoseconds(deadlineNSecs()));
         return time_point<Clock, Duration>(val);
+#endif
     } else {
         auto val = nanoseconds(rawRemainingTimeNSecs()) + Clock::now();
         return time_point_cast<Duration>(val);
@@ -167,9 +184,26 @@ void QDeadlineTimer::setDeadline(std::chrono::time_point<Clock, Duration> tp, Qt
         *this = Forever;
         type = type_;
     } else if constexpr (std::is_same_v<Clock, steady_clock>) {
+#ifdef Q_OS_ZEPHYR
+        // See deadline(): steady_clock is not Qt's clock on native_sim. The
+        // deadline in Qt's clock is Qt's now plus the time left, kept below
+        // Forever's value, which only tp == max() gives.
+        constexpr qint64 Max = std::numeric_limits<qint64>::max();
+        constexpr qint64 Min = std::numeric_limits<qint64>::min();
+        const qint64 now = duration_cast<nanoseconds>(Clock::now().time_since_epoch()).count();
+        qint64 remaining;
+        if (qSubOverflow(qint64(duration_cast<nanoseconds>(tp.time_since_epoch()).count()), now,
+                         &remaining))
+            remaining = Min;  // long past
+        qint64 ns;
+        if (qAddOverflow(current(type_).deadlineNSecs(), remaining, &ns))
+            ns = remaining < 0 ? Min : Max - 1;
+        setPreciseDeadline(0, qMin(ns, Max - 1), type_);
+#else
         setPreciseDeadline(0,
                            duration_cast<nanoseconds>(tp.time_since_epoch()).count(),
                            type_);
+#endif
     } else {
         setPreciseRemainingTime(0, duration_cast<nanoseconds>(tp - Clock::now()).count(), type_);
     }
