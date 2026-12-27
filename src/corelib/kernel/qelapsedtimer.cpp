@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
 
 #include "qelapsedtimer.h"
+#include "private/qmonotonicclock_p.h"
 
 QT_BEGIN_NAMESPACE
 
@@ -229,7 +230,7 @@ void QElapsedTimer::start() noexcept
     // This assignment will work so long as TimePoint uses the same time
     // duration or one of finer granularity than steady_clock::time_point. That
     // means it will work until the first steady_clock using picoseconds.
-    TimePoint now = std::chrono::steady_clock::now();
+    TimePoint now = QtPrivate::monotonicNow();
     t1 = now.time_since_epoch().count();
     QT6_ONLY(t2 = 0);
 }
@@ -276,7 +277,7 @@ qint64 QElapsedTimer::restart() noexcept
 auto QElapsedTimer::durationElapsed() const noexcept -> Duration
 {
     TimePoint then{Duration(t1)};
-    return std::chrono::steady_clock::now() - then;
+    return QtPrivate::monotonicNow() - then;
 }
 
 /*!
