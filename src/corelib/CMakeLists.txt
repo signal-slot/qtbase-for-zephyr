@@ -1522,7 +1522,13 @@ qt_internal_extend_target(Core CONDITION QT_FEATURE_permissions
         kernel/qpermissions.cpp kernel/qpermissions.h kernel/qpermissions_p.h
 )
 
-if(QT_FEATURE_permissions AND (APPLE OR UNIX) AND NOT (ANDROID OR WASM OR OHOS))
+# Zephyr defines Q_OS_UNIX, so qpermissions.cpp leaves its fallback out and
+# expects this backend, but CMake's UNIX is not set for Zephyr. Without it
+# QCoreApplication::checkPermission() refers to undefined functions (an app
+# that imports the QtCore QML module reaches it). With no permission plugin
+# it grants, as on Linux.
+if(QT_FEATURE_permissions AND (APPLE OR UNIX OR CMAKE_SYSTEM_NAME STREQUAL "Zephyr")
+        AND NOT (ANDROID OR WASM OR OHOS))
     qt_internal_extend_target(Core
         SOURCES
             kernel/qpermissions_plugin.cpp
