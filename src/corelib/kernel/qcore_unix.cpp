@@ -23,6 +23,11 @@ QT_BEGIN_NAMESPACE
 
 void qt_ignore_sigpipe() noexcept // noexcept: sigaction(2) is not a Posix Cancellation Point
 {
+    // Zephyr's sockets and pipes never raise SIGPIPE; a write to a closed
+    // peer fails with EPIPE. So there is nothing to ignore. Also, a Zephyr
+    // built without POSIX threads (the RT1170) has no sigaction(): Zephyr's
+    // signal code needs the threads (v4.5.0).
+#ifndef Q_OS_ZEPHYR
     // Set to ignore SIGPIPE once only.
     Q_CONSTINIT static QBasicAtomicInt atom = Q_BASIC_ATOMIC_INITIALIZER(0);
     if (!atom.loadRelaxed()) {
@@ -34,6 +39,7 @@ void qt_ignore_sigpipe() noexcept // noexcept: sigaction(2) is not a Posix Cance
         ::sigaction(SIGPIPE, &noaction, nullptr);
         atom.storeRelaxed(1);
     }
+#endif
 }
 
 QByteArray qt_readlink(const char *path)
