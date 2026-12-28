@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 add_subdirectory(icons)
 
-if (NOT INTEGRITY AND TARGET Qt6::Network AND TARGET Qt6::Concurrent)
+# The tasking code runs programs with QProcess.
+if (NOT INTEGRITY AND QT_FEATURE_process AND TARGET Qt6::Network AND TARGET Qt6::Concurrent)
     add_subdirectory(downloader)
 endif()
