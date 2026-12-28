@@ -890,15 +890,13 @@ qt_internal_extend_target(Core CONDITION QT_FEATURE_thread AND UNIX
         thread/qwaitcondition_unix.cpp
 )
 
-# A threaded Zephyr build: QMutex and QWaitCondition are the Unix ones, on
-# Zephyr's POSIX semaphores, mutexes and condition variables (they work on
-# any thread).  QThread itself runs on native k_threads: qthread_zephyr.cpp
-# needs <zephyr/kernel.h>, so like qeventdispatcher_zephyr.cpp it is built
-# in Stage 2, inside the Zephyr application (zephyr-module).
-qt_internal_extend_target(Core CONDITION QT_FEATURE_thread AND CMAKE_SYSTEM_NAME STREQUAL "Zephyr"
-    SOURCES
-        thread/qwaitcondition_unix.cpp
-)
+# A threaded Zephyr build: QMutex is the Unix one, on Zephyr's POSIX
+# semaphores (they work on any thread).  QThread runs on native k_threads
+# (qthread_zephyr.cpp), and QWaitCondition on k_mutex and k_condvar
+# (qwaitcondition_zephyr.cpp), not on Zephyr's POSIX mutexes and condition
+# variables, which come from fixed pools.  Both need <zephyr/kernel.h>, so
+# like qeventdispatcher_zephyr.cpp they are built in Stage 2, inside the
+# Zephyr application (zephyr-module).
 
 qt_internal_extend_target(Core CONDITION APPLE AND QT_FEATURE_thread
     SOURCES
