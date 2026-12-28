@@ -315,7 +315,9 @@ void QThreadPrivate::finish(bool calledFromExit)
     d->threadState = QThreadPrivate::Finishing;
     locker.unlock();
     emit thr->finished(QThread::QPrivateSignal());
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    // The deferred deletes of this thread, which is not the current one when
+    // terminate() calls this (as in qthread_win.cpp).
+    QCoreApplicationPrivate::sendPostedEvents(nullptr, QEvent::DeferredDelete, d->data);
 
     QThreadStoragePrivate::finish(&d->data->tls, calledFromExit);
 
