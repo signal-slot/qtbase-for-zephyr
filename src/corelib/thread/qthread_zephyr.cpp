@@ -17,9 +17,11 @@
 // semaphores, mutexes and condition variables work on any thread.
 //
 // Differences from the Unix backend:
-// - A thread that Qt adopted (a k_thread not started by QThread) keeps its
-//   QThreadData until the program ends: Zephyr has no thread-exit hook to
-//   release it.  The main thread is released at exit, as on Unix.
+// - A thread that Qt adopted (one not started by QThread) is released when it
+//   ends only if it is a POSIX thread (pthread_create(), and so std::thread and
+//   thrd_create()): Zephyr runs pthread key destructors then, as Unix does.
+//   Any other k_thread has no thread-exit hook and keeps its QThreadData until
+//   the program ends.  The main thread is released at exit, as on Unix.
 // - terminate() aborts the thread at once (k_thread_abort());
 //   setTerminationEnabled() has no effect.
 // - QThread priorities map onto the preemptible priorities around
@@ -34,6 +36,8 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/sys/slist.h>
+
+#include <pthread.h>
 
 #include <algorithm>
 #include <atomic>
@@ -53,9 +57,9 @@ static constexpr size_t DefaultStackSize = 65536;
 #endif
 
 // See qthread_unix.cpp for the three steps of QThreadData destruction
-// (finish(), cleanup(), deref & delete).  Here cleanup() and the deref run at
-// the end of the k_thread entry function instead of from a pthread key
-// destructor.
+// (finish(), cleanup(), deref & delete).  For a QThread, cleanup() and the
+// deref run at the end of the k_thread entry function; for an adopted POSIX
+// thread, from a pthread key destructor, as on Unix.
 
 Q_CONSTINIT static thread_local QThreadData *tlsThreadData = nullptr;
 
@@ -81,14 +85,27 @@ static void deref_current_thread_data(QThreadData *data)
     tlsThreadData = nullptr;
 }
 
+static void destroy_auxiliary_thread_data(void *p)
+{
+    auto data = static_cast<QThreadData *>(p);
+    destroy_current_thread_data(data);
+    deref_current_thread_data(data);
+}
+
 namespace {
 struct QThreadDataDestroyer
 {
+    pthread_key_t key;
+    QThreadDataDestroyer() noexcept
+    {
+        pthread_key_create(&key, &destroy_auxiliary_thread_data);
+    }
     ~QThreadDataDestroyer()
     {
         // running global static destructors upon ::exit()
         if (QThreadData *data = tlsThreadData)
             deref_current_thread_data(data);
+        pthread_key_delete(key);
     }
 
     struct EarlyMainThread {
@@ -109,8 +126,13 @@ static QThreadDataDestroyer threadDataDestroyer; // intentional non-trivial init
 
 static void set_thread_data(QThreadData *data) noexcept
 {
-    if (data)
+    if (data) {
         static QThreadDataDestroyer::EarlyMainThread currentThreadCleanup;
+        // Only a POSIX thread has keys: on the others (the main thread, and
+        // a QThread, which is a k_thread and cleans up at the end of
+        // threadEntry()) this fails with EINVAL and changes nothing.
+        pthread_setspecific(threadDataDestroyer.key, data);
+    }
     tlsThreadData = data;
 }
 
