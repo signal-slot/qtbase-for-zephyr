@@ -150,8 +150,11 @@ bool QEventDispatcherZephyr::processEvents(QEventLoop::ProcessEventsFlags flags)
     // so their storage can safely re-enter the free pool for reuse.
     d->recyclePending();
 
-    if (d->interrupt.fetchAndStoreRelaxed(0))
-        return false;
+    // As in QEventDispatcherUNIX: an interrupt() ends the wait of this call,
+    // it does not skip it. QEventLoop::exit() interrupts, and the flag is
+    // still set when the loop has returned; returning here then made the next
+    // processEvents() deliver nothing, not even posted events.
+    d->interrupt.storeRelaxed(0);
 
     emit awake();
 
