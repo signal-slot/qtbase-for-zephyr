@@ -10,6 +10,7 @@
 #include "private/qtimerinfo_unix_p.h"
 #include "private/qobject_p.h"
 #include "private/qabstracteventdispatcher_p.h"
+#include "private/qmonotonicclock_p.h"
 
 #include <sys/times.h>
 
@@ -30,7 +31,9 @@ QTimerInfoList::QTimerInfoList() = default;
 
 steady_clock::time_point QTimerInfoList::updateCurrentTime() const
 {
-    currentTime = steady_clock::now();
+    // The clock of QElapsedTimer and QDeadlineTimer (on Zephyr the kernel's,
+    // which the event dispatcher's waits count in).
+    currentTime = QtPrivate::monotonicNow();
     return currentTime;
 }
 

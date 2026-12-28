@@ -844,9 +844,10 @@ qt_internal_extend_target(Core CONDITION QT_FEATURE_journald
 # TUs leaves QFSFileEngine half-defined.  Keep them on Zephyr too and
 # rely on weak link-time stubs for the handful of libc symbols
 # (truncate, flock, gethostname, ...) the Zephyr application provides
-# in src/posix_stubs.c.  qthread_unix.cpp and qtimerinfo_unix.cpp pull
-# in real pthread / unix-poll plumbing that Zephyr's own dispatcher
-# replaces, so those stay UNIX-only.
+# in src/posix_stubs.c.  QTimerInfoList (qtimerinfo_unix.cpp, only the
+# steady clock) keeps the timers of Zephyr's event dispatcher as it does
+# those of the Unix one.  qthread_unix.cpp stays UNIX-only: Zephyr has
+# qthread_zephyr.cpp.
 qt_internal_extend_target(Core CONDITION UNIX OR CMAKE_SYSTEM_NAME STREQUAL "Zephyr"
     SOURCES
         io/qfilesystemengine_unix.cpp
@@ -855,11 +856,11 @@ qt_internal_extend_target(Core CONDITION UNIX OR CMAKE_SYSTEM_NAME STREQUAL "Zep
         io/qlockfile_unix.cpp
         kernel/qcore_unix.cpp kernel/qcore_unix_p.h
         kernel/qpoll_p.h
+        kernel/qtimerinfo_unix.cpp kernel/qtimerinfo_unix_p.h
 )
 
 qt_internal_extend_target(Core CONDITION UNIX
     SOURCES
-        kernel/qtimerinfo_unix.cpp kernel/qtimerinfo_unix_p.h
         thread/qthread_unix.cpp
 )
 if(APPLE)
