@@ -29,7 +29,7 @@ class Value;
 class Q_CORE_EXPORT QJsonValue
 {
 public:
-    enum Type {
+    enum Type : int {
         Null =  0x0,
         Bool = 0x1,
         Double = 0x2,
