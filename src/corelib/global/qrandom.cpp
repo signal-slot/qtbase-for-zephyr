@@ -88,6 +88,26 @@ struct QRandomGenerator::SystemGenerator
         return count;
     }
 
+#elif defined(Q_OS_ZEPHYR)
+    // Zephyr has no /dev/urandom. Its getentropy() (Zephyr's POSIX layer,
+    // or the host C library on native_sim) reads the board's entropy
+    // driver, the devicetree's zephyr,entropy. Unlike on the systems of
+    // QT_CONFIG(getentropy) it can fail: a board with no entropy driver
+    // gets EIO. Then the bytes not read are left to the fallback, with its
+    // warning, as when /dev/urandom cannot be opened.
+    static qsizetype fillBuffer(void *buffer, qsizetype count) noexcept
+    {
+        qsizetype read = 0;
+        while (read < count) {
+            // getentropy() reads at most 256 bytes
+            const size_t n = size_t(qMin(count - read, qsizetype(256)));
+            if (getentropy(static_cast<uchar *>(buffer) + read, n) != 0)
+                break;
+            read += qsizetype(n);
+        }
+        return read;
+    }
+
 #elif defined(Q_OS_UNIX)
     enum { FillBufferNoexcept = false };
 
